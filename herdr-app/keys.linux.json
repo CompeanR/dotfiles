@@ -85,6 +85,7 @@
     "alt-g": "mod.open:lazygit",
     "ctrl-space w": "mod.open:picker",
     "ctrl-space v": "pane.split:right",
+    "ctrl-space -": "pane.split:down",
     "ctrl-space h": "pane.go:left",
     "ctrl-space j": "pane.go:down",
     "ctrl-space k": "pane.go:up",

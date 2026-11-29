@@ -209,13 +209,16 @@ install_desktop() {
     herdr plugin link "$ROOT/herdr/plugins/last-location" --enabled >/dev/null 2>&1 || true
   fi
 
-  # Herdr desktop app: shared settings and mods, per-OS keys (macOS defaults are cmd-based)
-  mkdir -p ~/.config/herdr-app/mods ~/.config/herdr-app/themes
+  # Herdr desktop app: shared settings and mods, per-OS keys and layouts
+  mkdir -p ~/.config/herdr-app/layouts ~/.config/herdr-app/mods ~/.config/herdr-app/themes
   for theme in "$ROOT"/herdr-app/themes/*.json; do
     ln -sf "$theme" ~/.config/herdr-app/themes/"$(basename "$theme")"
   done
   ln -sf "$ROOT/herdr-app/settings.json" ~/.config/herdr-app/settings.json
   ln -sf "$ROOT/herdr-app/keys.${ghostty_host#config-}.json" ~/.config/herdr-app/keys.json
+  if [[ -f "$ROOT/herdr-app/layouts/my-main.${ghostty_host#config-}.json" ]]; then
+    ln -sf "$ROOT/herdr-app/layouts/my-main.${ghostty_host#config-}.json" ~/.config/herdr-app/layouts/my-main.json
+  fi
   for mod in "$ROOT"/herdr-app/mods/*/; do
     ln -sfn "${mod%/}" ~/.config/herdr-app/mods/"$(basename "$mod")"
   done
