@@ -1,75 +1,77 @@
 {
-    "defaultModel": "claude-opus-5-5",
-    "defaultProvider": "anthropic",
-    "defaultThinkingLevel": "medium",
-    "modelThinkingLevels": {
-        "anthropic/claude-opus-5-5": "medium",
-        "antigravity/gemini-4-neon": "high"
-    },
-    "defaultTools": ["+codemode"],
-    "enabledModels": [
-        "anthropic/claude-opus-5-5:medium",
-        "antigravity/gemini-4-neon:high"
-    ],
-    "hideThinkingBlock": true,
-    "lastChangelogVersion": "1.6.0",
-    "packages": [
-        "npm:pi-web-access",
-        "npm:gentle-engram",
-        "npm:pi-subagents",
-        "npm:pi-intercom",
-        "npm:@juicesharp/rpiv-ask-user-question",
-        "npm:@juicesharp/rpiv-todo",
-        "npm:pi-btw",
-        "npm:pi-undo-redo",
-        "npm:@gotgenes/pi-anthropic-auth",
-        "npm:pi-workflow-engine",
-        "npm:pi-antigravity"
-    ],
-    "subagents": {
-        "disableBuiltins": true,
-        "defaultModel": "antigravity/gemini-4-neon",
-        "globalConcurrencyLimit": 5,
-        "agentOverrides": {
-            "work-apply": {
-                "model": "antigravity/gemini-4-neon",
-                "thinking": "high",
-                "inheritProjectContext": false,
-                "inheritSkills": false,
-                "defaultContext": "fresh",
-                "acceptanceRole": "writer"
-            },
-            "work-explore": {
-                "model": "antigravity/gemini-4-neon",
-                "thinking": "high",
-                "inheritProjectContext": false,
-                "inheritSkills": false,
-                "defaultContext": "fresh",
-                "acceptanceRole": "read-only"
-            },
-            "work-design": {
-                "model": "antigravity/gemini-4-neon",
-                "thinking": "high",
-                "inheritProjectContext": false,
-                "inheritSkills": false,
-                "defaultContext": "fresh",
-                "acceptanceRole": "read-only"
-            },
-            "work-verify": {
-                "model": "antigravity/gemini-4-neon",
-                "thinking": "high",
-                "inheritProjectContext": false,
-                "inheritSkills": false,
-                "defaultContext": "fresh",
-                "acceptanceRole": "read-only"
-            }
-        }
-    },
-    "skills": [],
-    "theme": "matte-black",
-    "extensionChangelogVersions": {
-        "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
-        "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-        "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.6.0"
+  "defaultModel": "gemini-4-neon",
+  "defaultProvider": "antigravity",
+  "defaultThinkingLevel": "high",
+  "modelThinkingLevels": {
+    "anthropic/claude-opus-5-5": "medium",
+    "antigravity/gemini-4-neon": "high"
+  },
+  "defaultTools": [
+    "+codemode"
+  ],
+  "enabledModels": [
+    "anthropic/claude-opus-5-5",
+    "antigravity/gemini-4-neon"
+  ],
+  "hideThinkingBlock": true,
+  "lastChangelogVersion": "1.7.0",
+  "packages": [
+    "npm:pi-web-access",
+    "npm:gentle-engram",
+    "npm:pi-subagents",
+    "npm:pi-intercom",
+    "npm:@juicesharp/rpiv-ask-user-question",
+    "npm:@juicesharp/rpiv-todo",
+    "npm:pi-btw",
+    "npm:pi-undo-redo",
+    "npm:@gotgenes/pi-anthropic-auth",
+    "npm:pi-workflow-engine",
+    "npm:pi-antigravity"
+  ],
+  "subagents": {
+    "disableBuiltins": true,
+    "defaultModel": "antigravity/gemini-4-neon",
+    "globalConcurrencyLimit": 5,
+    "agentOverrides": {
+      "work-apply": {
+        "model": "claude-opus-5-5",
+        "thinking": "medium",
+        "inheritProjectContext": false,
+        "inheritSkills": false,
+        "defaultContext": "fresh",
+        "acceptanceRole": "writer"
+      },
+      "work-explore": {
+        "model": "claude-opus-5-5",
+        "thinking": "medium",
+        "inheritProjectContext": false,
+        "inheritSkills": false,
+        "defaultContext": "fresh",
+        "acceptanceRole": "read-only"
+      },
+      "work-design": {
+        "model": "claude-opus-5-5",
+        "thinking": "medium",
+        "inheritProjectContext": false,
+        "inheritSkills": false,
+        "defaultContext": "fresh",
+        "acceptanceRole": "read-only"
+      },
+      "work-verify": {
+        "model": "claude-opus-5-5",
+        "thinking": "medium",
+        "inheritProjectContext": false,
+        "inheritSkills": false,
+        "defaultContext": "fresh",
+        "acceptanceRole": "read-only"
+      }
     }
+  },
+  "skills": [],
+  "theme": "matte-black",
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.7.0"
+  }
 }
