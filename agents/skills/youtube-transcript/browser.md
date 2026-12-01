@@ -1,13 +1,19 @@
-# Transcript through the user's Chrome
+# Transcript through the headless browser
 
-The fallback for when YouTube blocks the script. It needs Claude in Chrome; load the `chrome-browser` skill first, and if it is not connected, ask the user to run `/chrome`.
+The fallback for when YouTube blocks the script. It uses headless `agent-browser` with the signed-in profile from the `social-research` skill; never `terminal-browser`, which freezes the user's terminal.
+
+```bash
+AB="agent-browser --session social --profile $HOME/.agent-browser/profiles/social"
+```
 
 ## Steps
 
-1. **Open** the watch URL in your own new tab (`navigate` with no tabId creates one).
-2. **Load** the transcript: run this with `javascript_tool`. It waits for the page, pauses the video, leaves theater mode, clicks "Show transcript" and polls until the segments render.
+1. **Open** the watch URL: `$AB open "<url>"`.
+2. **Load** the transcript. This waits for the page, pauses the video, leaves theater mode, clicks "Show transcript" and polls until the segments render:
 
-   ```js
+   ```bash
+   $AB eval --stdin <<'JS'
+   (async () => {
    const sleep = ms => new Promise(r => setTimeout(r, ms));
    await sleep(2500);
    document.querySelector('video')?.pause();
@@ -19,25 +25,21 @@ The fallback for when YouTube blocks the script. It needs Claude in Chrome; load
    btn?.click();
    let segs = [];
    for (let i = 0; i < 20 && !segs.length; i++) { await sleep(750); segs = [...document.querySelectorAll('ytd-transcript-segment-renderer, transcript-segment-view-model')]; }
-   const lines = [...new Set(segs.map(s => s.innerText.replace(/\s+/g, ' ').trim()))];
-   window.__tr = lines;
-   JSON.stringify({ button: !!btn, lines: lines.length, chars: lines.join('\n').length, head: lines.slice(0, 3) })
+   window.__tr = [...new Set(segs.map(s => s.innerText.replace(/\s+/g, ' ').trim()))];
+   return JSON.stringify({ button: !!btn, lines: window.__tr.length });
+   })()
+   JS
    ```
 
-   Done when `lines` is above zero. If it stays zero, take a screenshot: the video may have no captions, or "Show transcript" may sit under a different label.
-3. **Expose** the text as the page body so `get_page_text` can read it in bulk:
+   Done when `lines` is above zero. If it stays zero, run `$AB screenshot /tmp/yt.png` and read it: the video may have no captions, or "Show transcript" may sit under a different label.
+3. **Read** the text. `eval` prints a JSON string, so decode it:
 
-   ```js
-   const from = 0, to = 450;
-   while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
-   const pre = document.createElement('pre');
-   pre.textContent = window.__tr.slice(from, to).join('\n');
-   document.body.appendChild(document.createElement('article')).appendChild(pre);
-   `${Math.min(to, window.__tr.length)} of ${window.__tr.length}`
+   ```bash
+   $AB eval "window.__tr.join('\n')" | python3 -c 'import json,sys; print(json.load(sys.stdin))'
    ```
 
-4. **Read** it with `get_page_text`. It returns up to 50,000 characters, about 450 lines or 40 minutes of talk. For a longer video, rerun step 3 with the next `from`/`to` range and read again until every line is read.
-5. **Close** the tab.
+   For a long video, read it in slices (`window.__tr.slice(0, 450)`, then the next range) until every line is read.
+4. **Close**: `$AB close`.
 
 ## Why this route
 
@@ -46,6 +48,5 @@ Each of these failed on Oct 13, 2026; skip them:
 - The caption `baseUrl` from the player response returns an empty body (YouTube now wants a PO token).
 - `POST /youtubei/v1/get_transcript` from the page returns 400.
 - In theater mode the transcript panel stays `HIDDEN` even after the click.
-- `javascript_tool` output is cut at about 1,000 characters and blocks values that contain URL query strings, so return counts from it, never the transcript.
 - `innerHTML` throws on YouTube (TrustedHTML), so build nodes with `textContent`.
 - The panel renders every segment twice, so the snippet de-duplicates lines.

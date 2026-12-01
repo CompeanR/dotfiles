@@ -22,7 +22,7 @@ stdout is the path of a plain-text transcript, cached under `~/.cache/youtube-tr
 - Without captions it downloads the audio and transcribes it locally with mlx-whisper (Apple silicon, via `uvx`). A one-hour talk takes a few minutes: run it with `run_in_background` and keep working.
 - `--audio` skips captions (use it when captions are auto-generated garbage).
 
-When it exits with "Sign in to confirm you're not a bot", `--cookies`, HTTP 429 or an IP block, YouTube is blocking this machine. Go straight to [`browser.md`](browser.md): it reads the transcript through the user's Chrome. Skip other scrapers (youtube-transcript-api, Invidious mirrors, WebFetch): they hit the same block.
+When it exits with "Sign in to confirm you're not a bot", `--cookies`, HTTP 429 or an IP block, YouTube is blocking this machine. Go straight to [`browser.md`](browser.md): it reads the transcript through the signed-in headless browser. Skip other scrapers (youtube-transcript-api, Invidious mirrors, WebFetch): they hit the same block.
 
 ## Read
 

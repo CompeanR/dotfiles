@@ -179,7 +179,7 @@ Decide the door from the whole diff against the base (`git diff origin/<base>...
 
 - changes a stored or wire shape the old code can't read (database schema, migrations, files on disk, API contracts),
 - deletes, overwrites, pushes or force-pushes data, branches or files outside the repo,
-- changes dependencies, CI, hooks or deploy config,
+- changes CI, hooks or deploy config,
 - does anything a revert can't undo once merged (sent messages, published packages, charged money).
 
 Name the change that makes it one-way. The repo's PR docs may add their own rules; the strictest door wins.
