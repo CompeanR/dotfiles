@@ -211,7 +211,7 @@ end
 
 -- Snacks cannot retarget a live float into a split; hide+show keeps the same
 -- terminal buffer (and the running pi job) and opens it in the other layout.
-local FLOAT = { position = "float", width = 0.85, height = 0.85, border = "rounded" }
+local FLOAT = { position = "float", width = 0.85, height = 0.95, border = "rounded" }
 local SIDE = { position = "right", width = 0.4, height = 0, border = "none" }
 
 local function toggle_side(win)
