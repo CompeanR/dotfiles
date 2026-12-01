@@ -1,4 +1,6 @@
 -- Inside herdr-app (HC_TERMINAL_SOCKET): splits first, then `herdr-app do pane.go` at the edge.
+-- Also listens on ~/.cache/herdr-nvim/<HC_TERMINAL_ID>.sock so herdr-app's smart-nav mod can
+-- forward <C-h/j/k/l> directly via RPC instead of `hc keys` (which waits ~3s after human typing).
 -- Inside herdr TUI: vim-herdr-navigation owns <C-h/j/k/l>.
 -- Outside herdr: falls back to vim-tmux-navigator (or plain wincmd).
 --
@@ -11,6 +13,28 @@ return {
     vim.g.tmux_navigator_no_mappings = 1
   end,
   config = function()
+    local function listen_herdr_socket()
+      local tid = vim.env.HC_TERMINAL_ID
+      -- Skip nested nvim (NVIM set) so an inner editor never overwrites the outer socket.
+      if not tid or tid == "" or tid:find("/", 1, true) or vim.env.NVIM then
+        return
+      end
+      local dir = (vim.env.HOME or vim.fn.expand("~")) .. "/.cache/herdr-nvim"
+      vim.fn.mkdir(dir, "p", tonumber("700", 8))
+      local sock = dir .. "/" .. tid .. ".sock"
+      pcall(vim.fn.delete, sock)
+      pcall(vim.fn.serverstart, sock)
+      vim.api.nvim_create_autocmd("VimLeavePre", {
+        callback = function()
+          pcall(vim.fn.delete, sock)
+        end,
+      })
+    end
+
+    if vim.env.HC_TERMINAL_SOCKET and not vim.env.HERDR_PANE_ID then
+      listen_herdr_socket()
+    end
+
     local function setup_herdr_app()
       local function nav(wincmd, dir)
         local prev = vim.api.nvim_get_current_win()
