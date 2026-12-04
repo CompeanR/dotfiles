@@ -2,6 +2,7 @@
 --
 -- Global:
 -- <leader>pa  ask pi about a selection or the code around the cursor
+-- <leader>pd  explain the focused diagnostic under cursor (or in visual selection)
 -- <leader>pe  explain a selection or the code around the cursor
 -- <leader>pp  open/toggle the popup;  <C-q> or <C-g> hides it from inside
 --             <C-s> docks the popup to a right split (press again to float)
@@ -199,6 +200,204 @@ local function capture()
   return write_excerpt(header)
 end
 
+local function diagnostic_end_lnum(d)
+  local d_end = d.end_lnum or d.lnum
+  if d_end > d.lnum and d.end_col == 0 then return d_end - 1 end
+  return d_end
+end
+
+local function diagnostics_in_range(diags, start_lnum0, end_lnum0)
+  local matched = {}
+  for _, d in ipairs(diags) do
+    local d_end = diagnostic_end_lnum(d)
+    if d.lnum <= end_lnum0 and d_end >= start_lnum0 then matched[#matched + 1] = d end
+  end
+  return matched
+end
+
+local function cursor_contains_diagnostic(d, lnum0, col, line_len)
+  local d_lnum = d.lnum
+  local d_col = d.col or 0
+  local d_end_lnum = d.end_lnum or d_lnum
+  local d_end_col = d.end_col or d_col
+  local max_col = math.max(0, line_len - 1)
+
+  if d_lnum == d_end_lnum and d_col == d_end_col then
+    return lnum0 == d_lnum and col == math.min(d_col, max_col)
+  end
+  if lnum0 < d_lnum or lnum0 > d_end_lnum then return false end
+  if lnum0 == d_lnum and col < math.min(d_col, max_col) then return false end
+  if lnum0 == d_end_lnum and col >= d_end_col then return false end
+  return true
+end
+
+local function diagnostic_col_distance(d, lnum0, col)
+  local d_lnum = d.lnum
+  local d_end_lnum = diagnostic_end_lnum(d)
+  local start_c = d.col or 0
+  local end_c = d.end_col and math.max(0, d.end_col - 1) or start_c
+
+  if d_lnum == lnum0 and d_end_lnum == lnum0 then
+    if col < start_c then return start_c - col end
+    if col > end_c then return col - end_c end
+    return 0
+  end
+  if d_lnum == lnum0 then return col < start_c and (start_c - col) or 0 end
+  if d_end_lnum == lnum0 then return col > end_c and (col - end_c) or 0 end
+  return 0
+end
+
+local function diagnostic_span_size(d)
+  local lines = diagnostic_end_lnum(d) - d.lnum
+  local cols = math.max(0, (d.end_col or d.col or 0) - (d.col or 0))
+  return lines, cols
+end
+
+local function focused_diagnostic(diags, lnum0, col, line_len)
+  local at_cursor = {}
+  for _, d in ipairs(diags) do
+    if cursor_contains_diagnostic(d, lnum0, col, line_len) then at_cursor[#at_cursor + 1] = d end
+  end
+
+  if #at_cursor > 0 then
+    local max_col = math.max(0, line_len - 1)
+    table.sort(at_cursor, function(a, b)
+      local a_exact = a.lnum == lnum0 and math.min(a.col or 0, max_col) == col
+      local b_exact = b.lnum == lnum0 and math.min(b.col or 0, max_col) == col
+      if a_exact ~= b_exact then return a_exact end
+      local a_lines, a_cols = diagnostic_span_size(a)
+      local b_lines, b_cols = diagnostic_span_size(b)
+      if a_lines ~= b_lines then return a_lines < b_lines end
+      if a_cols ~= b_cols then return a_cols < b_cols end
+      return (a.severity or 99) < (b.severity or 99)
+    end)
+    return at_cursor[1]
+  end
+
+  local on_line = diagnostics_in_range(diags, lnum0, lnum0)
+  if #on_line == 0 then return nil end
+
+  table.sort(on_line, function(a, b)
+    local a_dist = diagnostic_col_distance(a, lnum0, col)
+    local b_dist = diagnostic_col_distance(b, lnum0, col)
+    if a_dist ~= b_dist then return a_dist < b_dist end
+    local a_lines, a_cols = diagnostic_span_size(a)
+    local b_lines, b_cols = diagnostic_span_size(b)
+    if a_lines ~= b_lines then return a_lines < b_lines end
+    if a_cols ~= b_cols then return a_cols < b_cols end
+    return (a.severity or 99) < (b.severity or 99)
+  end)
+  return on_line[1]
+end
+
+local function format_diagnostic(d)
+  local sev = vim.diagnostic.severity[d.severity] or "DIAGNOSTIC"
+  local s_line = d.lnum + 1
+  local s_col = (d.col or 0) + 1
+  local loc = ("%d:%d"):format(s_line, s_col)
+  if d.end_lnum and d.end_lnum > d.lnum then loc = ("%s-%d"):format(loc, d.end_lnum + 1) end
+
+  local origin = {}
+  if d.source and d.source ~= "" then origin[#origin + 1] = d.source end
+  if d.code ~= nil and tostring(d.code) ~= "" then origin[#origin + 1] = tostring(d.code) end
+  local meta = #origin > 0 and (" (%s)"):format(table.concat(origin, " ")) or ""
+
+  local msg_lines = vim.split(vim.trim(d.message or ""), "\n", { plain = true })
+  local first = ("- [%s] line %s%s: %s"):format(sev, loc, meta, msg_lines[1] or "")
+  if #msg_lines == 1 then return { first } end
+
+  local out = { first }
+  for i = 2, #msg_lines do
+    out[#out + 1] = "  " .. msg_lines[i]
+  end
+  return out
+end
+
+local function merge_ranges(ranges)
+  table.sort(ranges, function(a, b) return a[1] < b[1] end)
+  local merged = {}
+  for _, r in ipairs(ranges) do
+    local last = merged[#merged]
+    if last and r[1] <= last[2] + 1 then
+      if r[2] > last[2] then last[2] = r[2] end
+    else
+      merged[#merged + 1] = { r[1], r[2] }
+    end
+  end
+  return merged
+end
+
+---@return string?, integer?, string?
+local function capture_diagnostics()
+  local buf = vim.api.nvim_get_current_buf()
+  local all = vim.diagnostic.get(buf)
+  local s, e = visual_range()
+  local diags, scope, pad
+
+  if s then
+    diags = diagnostics_in_range(all, s - 1, e - 1)
+    if #diags == 0 then return nil, nil, "no diagnostics in selection" end
+    scope = s == e and ("line %d"):format(s) or ("lines %d-%d"):format(s, e)
+    pad = 5
+  else
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    local lnum0, col = cursor[1] - 1, cursor[2]
+    local line = vim.api.nvim_buf_get_lines(buf, lnum0, lnum0 + 1, false)[1] or ""
+    local focused = focused_diagnostic(all, lnum0, col, #line)
+    if not focused then return nil, nil, "no diagnostic under cursor" end
+    diags = { focused }
+    scope = ("line %d:%d"):format(focused.lnum + 1, (focused.col or 0) + 1)
+    pad = 15
+  end
+
+  table.sort(diags, function(a, b)
+    if a.lnum ~= b.lnum then return a.lnum < b.lnum end
+    if (a.col or 0) ~= (b.col or 0) then return (a.col or 0) < (b.col or 0) end
+    return (a.severity or 99) < (b.severity or 99)
+  end)
+
+  local name = vim.api.nvim_buf_get_name(buf)
+  local path = name ~= "" and repo_relative_path(name) or "(unnamed)"
+  local out = {
+    ("File: %s"):format(path),
+    ("Scope: %s"):format(scope),
+  }
+  local ctx = review_context()
+  if ctx ~= "" then out[#out + 1] = ctx end
+  out[#out + 1] = ""
+  out[#out + 1] = #diags == 1 and "Diagnostic:" or "Diagnostics:"
+  for _, d in ipairs(diags) do
+    vim.list_extend(out, format_diagnostic(d))
+  end
+
+  local total = vim.api.nvim_buf_line_count(buf)
+  if total > 0 then
+    local ranges = {}
+    if s then ranges[#ranges + 1] = { math.max(1, s - pad), math.min(total, e + pad) } end
+    for _, d in ipairs(diags) do
+      local start_line = math.min(total, math.max(1, d.lnum + 1))
+      local end_line = math.min(total, math.max(start_line, diagnostic_end_lnum(d) + 1))
+      ranges[#ranges + 1] = { math.max(1, start_line - pad), math.min(total, end_line + pad) }
+    end
+
+    local ft = vim.bo[buf].filetype or ""
+    for _, r in ipairs(merge_ranges(ranges)) do
+      local lines = vim.api.nvim_buf_get_lines(buf, r[1] - 1, r[2], false)
+      local width = #tostring(r[2])
+      local fmt = "%" .. width .. "d | %s"
+      out[#out + 1] = ""
+      out[#out + 1] = ("Lines: %d-%d"):format(r[1], r[2])
+      out[#out + 1] = ("```%s"):format(ft)
+      for i, line in ipairs(lines) do
+        out[#out + 1] = fmt:format(r[1] + i - 1, line)
+      end
+      out[#out + 1] = "```"
+    end
+  end
+
+  return write_excerpt(out), #diags
+end
+
 ---The running pi terminal, if any.
 local function pi_term()
   local ok, terminal = pcall(require, "snacks.terminal")
@@ -360,6 +559,18 @@ function M.explain()
   send(file, "Explain this code clearly and concisely. If it is a diff, explain what changed and why.")
 end
 
+function M.diagnostics()
+  local file, count, reason = capture_diagnostics()
+  if not file then
+    if reason then vim.notify("[pi-diffview] " .. reason, vim.log.levels.WARN) end
+    return
+  end
+  local prompt = count == 1
+      and "Explain this diagnostic clearly and concisely: why it is happening and how to fix it (do not edit files unless asked)."
+    or "Explain these diagnostics clearly and concisely: why each one is happening and how to fix it (do not edit files unless asked)."
+  send(file, prompt)
+end
+
 package.loaded["pi_diffview"] = M
 
 -- Excerpts are only needed until pi has read them; clear this instance's own
@@ -377,6 +588,7 @@ vim.api.nvim_create_autocmd("VimLeavePre", {
 
 -- Namespaced globally to preserve LazyVim's <leader>e explorer mapping.
 vim.keymap.set({ "n", "x" }, "<leader>pa", M.ask, { desc = "pi: ask about this code" })
+vim.keymap.set({ "n", "x" }, "<leader>pd", M.diagnostics, { desc = "pi: explain diagnostics" })
 vim.keymap.set({ "n", "x" }, "<leader>pe", M.explain, { desc = "pi: explain this code" })
 vim.keymap.set("n", "<leader>pp", M.toggle, { desc = "pi: open/toggle popup" })
 
