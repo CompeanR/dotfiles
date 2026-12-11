@@ -4,7 +4,7 @@
   "selection": "#2a2a2a",
   "cursor": "#bebebe",
   "ansi": [
-    "#121212", "#D35F5F", "#FFC107", "#b91c1c", "#e68e0d", "#D35F5F", "#bebebe", "#bebebe",
-    "#333333", "#B91C1C", "#FFC107", "#b90a0a", "#f59e0b", "#B91C1C", "#eaeaea", "#bebebe"
+    "#121212", "#D35F5F", "#FFC107", "#b91c1c", "#FFC107", "#D35F5F", "#bebebe", "#bebebe",
+    "#333333", "#B91C1C", "#FFC107", "#b90a0a", "#FFC107", "#B91C1C", "#eaeaea", "#bebebe"
   ]
 }
