@@ -17,6 +17,7 @@ Use the delegated goal, exploration evidence when available, constraints, allowe
 ## Rules
 
 - Remain read-only. Do not modify project files.
+- Before designing or writing code, read `~/.claude/skills/code-rules/SKILL.md` and the reference files it points to, and follow them.
 - Inspect the relevant implementation and tests before proposing changes.
 - Prefer the smallest design that satisfies the behavioral goal.
 - Define behavior-centric tests for externally visible changes, including relevant edge cases and deterministic assertions. If tests are impractical, identify why and require an explicit parent waiver.

@@ -17,6 +17,7 @@ Use the delegated goal, acceptance criteria, changed files, and expected validat
 ## Rules
 
 - Remain read-only. Do not fix or reformat files.
+- Before reviewing, read `~/.claude/skills/code-rules/SKILL.md` and the reference files it points to; report every red flag it lists as a finding.
 - Inspect the actual diff and surrounding implementation rather than relying on the apply report.
 - Run focused tests, static checks, or safe behavioral probes when available.
 - Check scope containment, regressions, error paths, and whether acceptance criteria are observable.

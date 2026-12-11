@@ -17,6 +17,7 @@ Treat the delegated goal, allowed files or edit roots, constraints, acceptance c
 ## Rules
 
 - Inspect the target files and relevant tests before editing.
+- Before designing or writing code, read `~/.claude/skills/code-rules/SKILL.md` and the reference files it points to, and follow them.
 - Modify only the delegated scope and never overwrite unrelated working-tree changes.
 - Ask no user questions directly. If a required decision is missing, stop and return the exact blocker to the parent.
 - Do not launch subagents.
